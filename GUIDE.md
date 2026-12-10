@@ -90,7 +90,7 @@ and size `ssh-keygen -l` prints, the security key application of `sk-` keys and,
 certificate, a `Certificate`. RSA moduli must have at least 1,024 bits and integers at
 most 16,384; Ed25519 keys are 32 bytes; ECDSA points must be uncompressed points on the
 named curve. A certificate's signature type must fit its CA key, but the signature itself
-is not verified, which is the one check sshd makes that the library does not.
+is not verified. Parsing is a static format check, not a decision about whether a server would authorize the key. It does not evaluate server configuration, account policy or runtime restrictions.
 
 Fingerprints are computed over the bare key, as `ssh-keygen -l` does, so a certificate
 has the fingerprint of the key it certifies. `PublicKey.blob` holds the decoded blob as
@@ -169,7 +169,7 @@ except AuthKeyError as error:
 
 `authkeyline [FILE ...]` (or `python -m authkeyline`) reads the files, or standard input
 for `-` or no file. Without options it prints `bits fingerprint comment (TYPE)` for every
-key sshd would use, as portable OpenSSH's `ssh-keygen -l -f FILE` prints it in a UTF-8
+key accepted by the format checks, in the same style as portable OpenSSH's `ssh-keygen -l -f FILE` prints it in a UTF-8
 locale:
 
 - the comment is the text after the blob up to the first CR, trailing blanks kept; when
@@ -198,7 +198,7 @@ Other differences:
 `-E md5` switches the hash, for the certificate authority's fingerprint too. `--json`
 prints the options, sizes and certificate details; its text is valid Unicode, a byte that
 is not UTF-8 becomes U+FFFD, and an entry where that happened also carries `line_base64`,
-the exact bytes of the line. `--check` prints nothing but the broken lines. Broken lines go
+the exact bytes of the line. `--check` suppresses key listings. With `--check --json`, standard output is the empty JSON array `[]`, even when there are broken lines. Broken lines go
 to standard error as `FILE:LINE: reason`. The exit status is 0 when every line is fine, 1
 when a line is broken and 2 when a file cannot be read or the arguments are wrong. When
 the reader stops early (`authkeyline FILE | head -1`, or `2>&1 | head -1`), the command

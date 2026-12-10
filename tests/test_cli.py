@@ -81,3 +81,12 @@ def test_json_report(capsys: pytest.CaptureFixture[str]) -> None:
 def test_empty_comment_reads_no_comment(capsys: pytest.CaptureFixture[str]) -> None:
     _, out, _ = run(capsys, stdin=" ".join(GOOD.split()[:2]))
     assert out.endswith(" no comment (ED25519)\n")
+
+@pytest.mark.parametrize("suffix, status", [("", 0), ("\nssh-ed25519\n", 1)])
+def test_check_with_json_keeps_empty_array(
+    capsys: pytest.CaptureFixture[str], suffix: str, status: int
+) -> None:
+    code, out, err = run(capsys, "--check", "--json", stdin=GOOD + suffix)
+    assert code == status
+    assert out == "[]\n"
+    assert err == ("-:2: missing key blob\n" if status else "")

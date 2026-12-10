@@ -117,7 +117,7 @@ its text: `parse_file(Path.home().joinpath(".ssh/authorized_keys").read_text())`
 authkeyline ~/.ssh/authorized_keys          # one line per key, like ssh-keygen -l
 authkeyline -E md5 authorized_keys           # MD5 fingerprints
 authkeyline --json authorized_keys           # options, sizes, certificate details
-authkeyline --check authorized_keys          # only report broken lines
+authkeyline --check authorized_keys          # report broken lines without listing keys
 ```
 
 Broken lines go to standard error as `FILE:LINE: reason` and the exit status is 1; a file
@@ -136,6 +136,8 @@ was checked against 10.2p1 on Linux. Other builds differ: the Windows port of Op
 for Windows) prints U+2028 and U+2029 as they are and escapes characters outside the Basic
 Multilingual Plane, such as emoji. A line sshd uses but `ssh-keygen` cannot read (two
 blanks after the options) is still listed.
+
+With `--check --json`, stdout is always the empty JSON array `[]` once files have been checked. Diagnostics stay on stderr and exit statuses are unchanged.
 
 ## API
 

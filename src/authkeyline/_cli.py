@@ -34,7 +34,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "-E", dest="hash", choices=["sha256", "md5"], default="sha256", help="fingerprint hash"
     )
     parser.add_argument("--json", action="store_true", help="print the keys as JSON")
-    parser.add_argument("--check", action="store_true", help="only report broken lines")
+    parser.add_argument("--check", action="store_true", help="report broken lines without listing keys (--json prints [])")
     args = parser.parse_args(argv)
     status = [0]
     with quiet_when_the_reader_goes():

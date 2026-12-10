@@ -1,12 +1,9 @@
 # authkeyline 1.0.0 certification report
 
-The 1.0.0 certification bar applied to authkeyline. PyPI has no release of the name
-(`https://pypi.org/pypi/authkeyline/json` answered 404 on 2026-10-18 and again on
-2026-10-19), so 1.0.0 is the first published version; changes are listed against 0.2.0,
-the state of `main` at 220dd19.
+The release candidate is compared with authkeyline 0.2.0 on PyPI (main at 220dd19).
 
 Progress:
-- [x] Branch `release/1.0.0` created from `main` (220dd19, version 0.2.0, never on PyPI)
+- [x] Branch `release/1.0.0` created from `main` (220dd19, version 0.2.0)
 - [x] Baseline gates (at 8b5aff7, where an interrupted run had stopped)
 - [x] Ground truth: OpenSSH sources and test data fetched again, ssh-keygen and OpenSSH itself run as oracles (item 7)
 - [x] API review and 1.0.0 changes (item 1)
@@ -30,7 +27,7 @@ Progress:
 | 5 | Typed, documented, bounded errors | PASS: `AuthKeyError` (a `ValueError`) with `reason` and `line`, `TypeError` for wrong argument types, messages quote at most 40 characters and never an `environment` value |
 | 6 | Contract tests of every public name | PASS |
 | 7 | Real ground truth | PASS: 26 fetched sources with a hash manifest, OpenSSH's own C code as an oracle on 12,000 seeded lines, `ssh-keygen -l` on fresh keys and certificates |
-| 8 | Real e2e from the wheel | PASS: wheel installed in a fresh venv and driven from an empty folder, the command by subprocess; no PyPI release to upgrade from; again at d5950d9 |
+| 8 | Real e2e from the wheel | PASS: wheel installed in a fresh venv and driven from an empty folder, the command by subprocess; upgrade from the PyPI 0.2.0 wheel to the candidate verified at 0ca9024 |
 | 9 | Seeded fuzz, no crash, hang or blowup | PASS |
 | 10 | Supported Pythons | PASS: CPython 3.10.19, 3.11.5, 3.12.12, 3.13.2, 3.14.2 and 3.14.2t, 555 passed each at d5950d9 |
 | 11 | README and `twine check` | PASS: `twine check --strict`, absolute links, badge, verified comparison |
@@ -145,8 +142,20 @@ listings hold the same kinds of files as above, with the new test modules in the
 only. The sdist suite against the installed wheel, with fetched sources, `ssh-keygen` and
 the sshd oracle present: 555 passed and 2 skipped (the opt-in wheel test and the POSIX
 closed stdin test) on CPython 3.10.19, 3.11.5, 3.12.12, 3.13.2, 3.14.2 and 3.14.2
-free-threaded. `AUTHKEYLINE_E2E=1 pytest tests/test_e2e_wheel.py` passed. PyPI still
-answers 404 for the name, so there is no release to upgrade from.
+free-threaded. `AUTHKEYLINE_E2E=1 pytest tests/test_e2e_wheel.py` passed. On 2026-12-10 a clean checkout of 0ca9024 on Windows (CPython 3.14.2) built the
+sdist, then the wheel from the sdist with hatchling 1.33.0. Both passed
+`twine check --strict`. In a fresh venv outside the checkout, pip installed
+authkeyline 0.2.0 from https://pypi.org/simple; then `pip install --no-index
+--no-deps --upgrade` installed the local wheel. In isolated mode, the
+distribution reported 0.2.0 before and 1.0.0 after, and `check_file("# comment")`
+returned an empty list in both. The new import came from the venv's site-packages,
+the installed CLI printed its help with exit 0, and pip check found no broken
+requirements. The archive listings were inspected.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| authkeyline-1.0.0-py3-none-any.whl | eb1d9889d02a6c03acde76f2a44bc785ddebcb6753ac7d84fc1bc706b0c30295 |
+| authkeyline-1.0.0.tar.gz | 176827b40e45a17bde16c8c173f838722fc1a8bb09815593d6ae25b1b14beb69 |
 
 ## Gates (item 15)
 

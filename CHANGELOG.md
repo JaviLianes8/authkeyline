@@ -6,9 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-10-19
+## [1.0.0]
 
-The first release on PyPI. The public API (the names in `__all__`, their parameters, the
+The first stable release. The public API (the names in `__all__`, their parameters, the
 fields of the records and the error types) is now stable and follows semantic
 versioning. Every line is read the way OpenSSH's own C code reads it, which the test
 suite checks by running that code on 12,000 seeded lines.
