@@ -81,3 +81,42 @@ def test_json_report(capsys: pytest.CaptureFixture[str]) -> None:
 def test_empty_comment_reads_no_comment(capsys: pytest.CaptureFixture[str]) -> None:
     _, out, _ = run(capsys, stdin=" ".join(GOOD.split()[:2]))
     assert out.endswith(" no comment (ED25519)\n")
+
+
+@pytest.mark.parametrize("suffix, status", [("", 0), ("\nssh-ed25519\n", 1)])
+def test_check_with_json_keeps_empty_array(
+    capsys: pytest.CaptureFixture[str], suffix: str, status: int
+) -> None:
+    code, out, err = run(capsys, "--check", "--json", stdin=GOOD + suffix)
+    assert code == status
+    assert out == "[]\n"
+    assert err == ("-:2: missing key blob\n" if status else "")
+
+
+@pytest.mark.parametrize(
+    "args, diagnostic",
+    [
+        (["-E", "x" * 10000], "-E requires sha256 or md5"),
+        (["--" + "x" * 10000], "unrecognized arguments; see --help"),
+        (["--json=" + "x" * 10000], "invalid arguments; see --help"),
+        (["--check=" + "x" * 10000], "invalid arguments; see --help"),
+        (["--help=" + "x" * 10000], "invalid arguments; see --help"),
+        (["-E"], "invalid arguments; see --help"),
+    ],
+)
+def test_usage_error_does_not_repeat_input(
+    capsys: pytest.CaptureFixture[str], args: list[str], diagnostic: str
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(args)
+    assert exc.value.code == 2
+    out, err = capsys.readouterr()
+    assert not out
+    assert err.endswith(f"authkeyline: error: {diagnostic}\n")
+    assert len(err) < 300
+
+
+def test_listing_preserves_an_ordinary_comment_case(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, err = run(capsys, stdin=ed25519_line("MaDrid Café"))
+    assert code == 0 and not err
+    assert " MaDrid Café (ED25519)\n" in out
