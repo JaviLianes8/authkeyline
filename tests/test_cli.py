@@ -114,3 +114,9 @@ def test_usage_error_does_not_repeat_input(
     assert not out
     assert err.endswith(f"authkeyline: error: {diagnostic}\n")
     assert len(err) < 300
+
+
+def test_listing_preserves_an_ordinary_comment_case(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, err = run(capsys, stdin=ed25519_line("MaDrid Café"))
+    assert code == 0 and not err
+    assert " MaDrid Café (ED25519)\n" in out

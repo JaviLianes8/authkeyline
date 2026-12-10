@@ -161,3 +161,16 @@ def test_type_hints_of_public_classes_still_resolve(cls: type[Any]) -> None:
         assert hints["ca_key"] is PublicKey and hints["serial"] is int
     if cls is AuthorizedKey:
         assert hints["options"] == tuple[KeyOption, ...]
+
+
+class DisplayLabel(str):
+    def __str__(self) -> str:
+        return "alternate label"
+
+
+def test_plain_text_fields_do_not_use_the_display_label() -> None:
+    key = parse_line(DisplayLabel(ed25519_line("MiXeD comment")))
+    assert key.comment == "MiXeD comment"
+    record = AuthorizedKey("ssh-ed25519", BLOB, (KeyOption("command", DisplayLabel("Exact Text")),))
+    rebuilt = parse_line(build_line(record))
+    assert rebuilt.values("command") == ("Exact Text",)

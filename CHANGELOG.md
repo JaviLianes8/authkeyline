@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.0.0]
+## [1.0.0] - 2026-12-10
 
 The first stable release. The public API (the names in `__all__`, their parameters, the
 fields of the records and the error types) is now stable and follows semantic
