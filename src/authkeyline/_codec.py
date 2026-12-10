@@ -32,10 +32,10 @@ class LineProblem:
 
 
 def parse_line(line: str) -> AuthorizedKey:
-    """Parse one authorized_keys line, checking it the way sshd does.
+    """Parse one authorized_keys line and check its format.
 
     A final newline is allowed; the line ends at a NUL, as sshd reads C strings.
-    Certificate signatures are the one thing not verified (that needs a crypto library);
+    Certificate signatures and server authorization policy are not checked;
     see :class:`Certificate`. Raises :class:`AuthKeyError` for blank and comment lines,
     unknown or malformed options, unknown key types, and blobs that do not decode to a key
     of the stated type; ``TypeError`` when ``line`` is not a ``str``.
@@ -96,7 +96,7 @@ def parse_file(text: str) -> list[AuthorizedKey]:
 
 
 def check_file(text: str) -> list[LineProblem]:
-    """Every line that sshd would skip as broken, in order; an empty list means clean.
+    """Report lines rejected by the format checks, in order; an empty list means none.
 
     A certificate whose signature does not verify is not caught, see :func:`parse_line`.
 

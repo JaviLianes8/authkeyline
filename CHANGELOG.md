@@ -10,8 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 The first stable release. The public API (the names in `__all__`, their parameters, the
 fields of the records and the error types) is now stable and follows semantic
-versioning. Every line is read the way OpenSSH's own C code reads it, which the test
-suite checks by running that code on 12,000 seeded lines.
+versioning. The test suite compares the parser's format checks with OpenSSH's C
+parser on 12,000 seeded lines.
 
 ### Changed
 

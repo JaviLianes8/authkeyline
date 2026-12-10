@@ -72,7 +72,7 @@ def test_a_usage_error_goes_to_stderr_only_and_ends_with_a_newline(
 ) -> None:
     out, err = _streams(monkeypatch)
     assert _exit_status(["--bogus"]) == 2
-    expected = USAGE + "authkeyline: error: unrecognized arguments: --bogus\n"
+    expected = USAGE + "authkeyline: error: unrecognized arguments; see --help\n"
     assert (_bytes(out), _bytes(err)) == (b"", expected.encode())
 
 
@@ -85,7 +85,7 @@ def test_the_help_ends_with_one_newline(monkeypatch: pytest.MonkeyPatch) -> None
 def test_an_unpaired_surrogate_in_an_argument_is_escaped(monkeypatch: pytest.MonkeyPatch) -> None:
     out, err = _streams(monkeypatch)
     assert _exit_status(["--b\ud800gus"]) == 2
-    assert _bytes(err).endswith(b"unrecognized arguments: --b\\ud800gus\n")
+    assert _bytes(err).endswith(b"unrecognized arguments; see --help\n")
     assert _bytes(out) == b""
 
 

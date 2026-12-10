@@ -98,7 +98,7 @@ def test_a_usage_error_with_an_unpaired_surrogate_is_escaped(
 ) -> None:
     out, err = _streams(monkeypatch)
     assert _usage_error([f"--x{char}"]) == 2
-    assert _bytes(err).endswith(b"unrecognized arguments: --x" + _shown(char) + b"\n")
+    assert _bytes(err).endswith(b"unrecognized arguments; see --help\n")
     assert _bytes(out) == b""
 
 
@@ -110,7 +110,7 @@ def test_two_unpaired_surrogates_in_a_name_and_an_argument_are_escaped(
     assert _bytes(err).startswith(b"authkeyline: a\\ud800b\\udfff.keys: ")
     _, err = _streams(monkeypatch)
     assert _usage_error(["--a\ud800b\udfff"]) == 2
-    assert _bytes(err).endswith(b"arguments: --a\\ud800b\\udfff\n")
+    assert _bytes(err).endswith(b"unrecognized arguments; see --help\n")
 
 
 @pytest.mark.parametrize(("char", "byte"), BYTES)

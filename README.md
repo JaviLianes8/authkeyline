@@ -196,9 +196,9 @@ sshpubkeys turns `command="echo \"hi\""` into `echo \hi\` and accepts an unquote
 asyncssh reads `command="c:\x"` as `c:x`, accepts unknown options and keeps the last of
 two `command` options; both refuse lines whose key type is `rsa-sha2-256`. A line sshd
 skips can look fine, and a forced command can read differently from the one sshd runs.
-`authkeyline` is a small, typed, zero-dependency library that reads a line as sshd does,
-says why sshd would skip it, and writes lines that cannot be steered into extra options
-or keys.
+`authkeyline` is a small, typed, zero-dependency library that checks OpenSSH line
+syntax, reports format errors, and rejects input that would write extra options or
+keys. The checks do not determine whether an SSH server would authorize a key.
 
 ## Development
 

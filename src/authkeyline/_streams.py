@@ -6,7 +6,7 @@ import contextlib
 import errno
 import os
 import re
-import sys
+import stat
 from collections.abc import Iterator
 from typing import TextIO
 
@@ -17,25 +17,33 @@ _UNPAIRED = re.compile("[\ud800-\udc7f\udd00-\udfff]")
 _ANY_SURROGATE = re.compile("[\ud800-\udfff]")
 
 
+class _ReaderGone(Exception):
+    """The reader of the stream being written closed its pipe."""
+
+
 @contextlib.contextmanager
 def quiet_when_the_reader_goes() -> Iterator[None]:
-    try:
+    with contextlib.suppress(_ReaderGone):
         yield
-    except OSError as exc:
-        # The reader went away (| head): stop quietly, as ssh-keygen does.
-        if not isinstance(exc, BrokenPipeError) and exc.errno not in (errno.EPIPE, errno.EINVAL):
-            raise
-        _silence()
 
 
-def _silence() -> None:
-    """Point the standard streams at the null device so the final flush cannot fail."""
+def _closed_pipe(stream: TextIO, exc: OSError) -> int | None:
+    if exc.errno != errno.EPIPE and not (os.name == "nt" and exc.errno == errno.EINVAL):
+        return None
+    try:
+        fd = stream.fileno()
+        return fd if stat.S_ISFIFO(os.fstat(fd).st_mode) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _silence(fd: int) -> None:
+    """Prevent a final flush of the broken stream from failing again."""
     null = os.open(os.devnull, os.O_WRONLY)
-    for stream in (sys.stdout, sys.stderr):
-        # A stream that is not a real file, as under a test runner, is left alone.
-        with contextlib.suppress(OSError, ValueError, AttributeError):
-            os.dup2(null, stream.fileno())
-    os.close(null)
+    try:
+        os.dup2(null, fd)
+    finally:
+        os.close(null)
 
 
 def _escaped(pattern: re.Pattern[str], text: str) -> str:
@@ -68,12 +76,19 @@ def write(stream: TextIO | None, line: str) -> None:
 def put(stream: TextIO | None, message: str) -> None:
     if stream is None:
         return  # started with the stream closed (>&-), so there is nobody to tell
-    raw = getattr(stream, "buffer", None)
-    if raw is None:
-        stream.write(message)
+    try:
+        raw = getattr(stream, "buffer", None)
+        if raw is None:
+            stream.write(message)
+            stream.flush()
+            return
+        # Text already waiting in the stream goes first, so the order on the wire is kept.
         stream.flush()
-        return
-    # Text already waiting in the stream goes first, so the order on the wire is kept.
-    stream.flush()
-    raw.write(encode(message))
-    raw.flush()
+        raw.write(encode(message))
+        raw.flush()
+    except OSError as exc:
+        fd = _closed_pipe(stream, exc)
+        if fd is None:
+            raise
+        _silence(fd)
+        raise _ReaderGone from exc

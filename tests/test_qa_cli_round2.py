@@ -35,6 +35,12 @@ def test_an_unreadable_file_then_a_broken_one_exits_2(
 class Gone:
     """A standard error whose reader has closed the pipe."""
 
+    def __init__(self, fd: int) -> None:
+        self.fd = fd
+
+    def fileno(self) -> int:
+        return self.fd
+
     def write(self, text: str) -> int:
         raise BrokenPipeError(32, "Broken pipe")
 
@@ -51,9 +57,14 @@ def test_a_closed_stderr_keeps_the_status_of_a_broken_line(
 ) -> None:
     bad = tmp_path / "bad.keys"
     bad.write_text("bogus\n")
-    monkeypatch.setattr(sys, "stderr", Gone())
-    assert main([*check, str(bad)]) == 1
-    assert main([*check, str(tmp_path / "missing.keys")]) == 2
+    for path, status in ((bad, 1), (tmp_path / "missing.keys", 2)):
+        reader, writer = os.pipe()
+        os.close(reader)
+        try:
+            monkeypatch.setattr(sys, "stderr", Gone(writer))
+            assert main([*check, str(path)]) == status
+        finally:
+            os.close(writer)
 
 
 def test_stderr_piped_to_head_keeps_status_1(tmp_path: Path) -> None:

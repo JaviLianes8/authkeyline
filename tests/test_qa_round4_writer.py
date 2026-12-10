@@ -90,6 +90,13 @@ class _TextOnly(io.StringIO):
 
     flushes = 0
 
+    def __init__(self, fd: int) -> None:
+        super().__init__()
+        self.fd = fd
+
+    def fileno(self) -> int:
+        return self.fd
+
     def flush(self) -> None:
         self.flushes += 1
         raise BrokenPipeError(errno.EPIPE, "Broken pipe")
@@ -98,11 +105,15 @@ class _TextOnly(io.StringIO):
 def test_a_text_only_stream_is_flushed_under_the_reader_check(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    out = _TextOnly()
-    monkeypatch.setattr(sys, "stdout", out)
-    monkeypatch.setattr(sys, "stderr", io.StringIO())  # nothing real for the null device
-    assert _exit_status(["--help"]) == 0
-    assert out.flushes == 1
+    reader, writer = os.pipe()
+    os.close(reader)
+    try:
+        out = _TextOnly(writer)
+        monkeypatch.setattr(sys, "stdout", out)
+        assert _exit_status(["--help"]) == 0
+        assert out.flushes == 1
+    finally:
+        os.close(writer)
 
 
 class _Failing(io.BytesIO):
@@ -116,16 +127,21 @@ class _Failing(io.BytesIO):
         raise OSError(self.code, os.strerror(self.code))
 
 
-@pytest.mark.parametrize("code", [errno.ENOSPC, errno.EIO])
+@pytest.mark.parametrize("code", [errno.ENOSPC, errno.EIO, errno.EINVAL])
 def test_an_output_error_that_is_not_a_closed_reader_is_raised(
     code: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     good = tmp_path / "good.keys"
     good.write_text(f"ssh-ed25519 {BLOB} c\n")
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(_Failing(code), encoding="utf-8"))
+    stderr = io.StringIO()
+    monkeypatch.setattr(sys, "stderr", stderr)
     with pytest.raises(OSError) as raised:
         main([str(good)])
     assert raised.value.errno == code
+    assert sys.stderr is stderr
+    sys.stderr.write("diagnostic")
+    assert stderr.getvalue() == "diagnostic"
 
 
 def test_text_already_waiting_on_stdout_comes_first(

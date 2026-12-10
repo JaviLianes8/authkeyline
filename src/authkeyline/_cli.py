@@ -34,7 +34,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         "-E", dest="hash", choices=["sha256", "md5"], default="sha256", help="fingerprint hash"
     )
     parser.add_argument("--json", action="store_true", help="print the keys as JSON")
-    parser.add_argument("--check", action="store_true", help="report broken lines without listing keys (--json prints [])")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="report broken lines without listing keys (--json prints [])",
+    )
     args = parser.parse_args(argv)
     status = [0]
     with quiet_when_the_reader_goes():
@@ -53,6 +57,10 @@ class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
         # argparse sends the usage to stdout when stderr is closed; it belongs to stderr only.
         self._print_message(self.format_usage(), sys.stderr)
+        if message.startswith("argument -E: invalid choice:"):
+            message = "-E requires sha256 or md5"
+        elif message.startswith("unrecognized arguments:"):
+            message = "unrecognized arguments; see --help"
         self.exit(2, f"{self.prog}: error: {message}\n")
 
 
