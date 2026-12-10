@@ -98,6 +98,10 @@ def test_check_with_json_keeps_empty_array(
     [
         (["-E", "x" * 10000], "-E requires sha256 or md5"),
         (["--" + "x" * 10000], "unrecognized arguments; see --help"),
+        (["--json=" + "x" * 10000], "invalid arguments; see --help"),
+        (["--check=" + "x" * 10000], "invalid arguments; see --help"),
+        (["--help=" + "x" * 10000], "invalid arguments; see --help"),
+        (["-E"], "invalid arguments; see --help"),
     ],
 )
 def test_usage_error_does_not_repeat_input(

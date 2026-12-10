@@ -61,6 +61,8 @@ class _Parser(argparse.ArgumentParser):
             message = "-E requires sha256 or md5"
         elif message.startswith("unrecognized arguments:"):
             message = "unrecognized arguments; see --help"
+        else:
+            message = "invalid arguments; see --help"
         self.exit(2, f"{self.prog}: error: {message}\n")
 
 
